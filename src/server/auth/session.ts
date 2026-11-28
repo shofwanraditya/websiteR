@@ -1,9 +1,11 @@
 import "server-only";
 
-import { createHash, randomBytes } from "node:crypto";
-
 import type { Role } from "@/generated/prisma/client";
 import { db } from "@/server/db";
+
+import { generateSessionToken, hashSessionToken, isWellFormedToken } from "./token";
+
+export { generateSessionToken, hashSessionToken, isWellFormedToken };
 
 // Pola sesi ala Lucia:
 // - token acak 32 byte (base64url) hanya ada di cookie klien,
@@ -13,19 +15,6 @@ import { db } from "@/server/db";
 export const SESSION_COOKIE_NAME = "rnest_session";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const SESSION_RENEW_THRESHOLD_MS = SESSION_TTL_MS / 2;
-
-export function generateSessionToken(): string {
-  return randomBytes(32).toString("base64url");
-}
-
-export function hashSessionToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-/** Bentuk token valid: 32 byte base64url = 43 karakter. */
-export function isWellFormedToken(token: string): boolean {
-  return /^[A-Za-z0-9_-]{43}$/.test(token);
-}
 
 export type SessionUser = {
   id: string;
