@@ -1,7 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Skema database Portal Praktikum RnEST.
+// Skema lengkap untuk Tahap 2–4 (TA, ujian, proctoring) dibuat sekarang agar
+// tahap berikutnya tidak membutuhkan migrasi besar.
+// CHECK constraint & partial index ditambahkan lewat SQL mentah di migrasi.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +10,460 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ───────────────────────── Enum ─────────────────────────
+
+enum Role {
+  PRAKTIKAN
+  ASISTEN
+  ADMIN
+}
+
+enum LatePolicy {
+  LOCK
+  ALLOW_LATE
+}
+
+enum SubmissionKind {
+  FILE
+  GITHUB
+}
+
+enum ShowResult {
+  NEVER
+  AFTER_SUBMIT
+  AFTER_CLOSE
+}
+
+enum QuestionType {
+  MCQ
+  SHORT
+  CODE
+}
+
+enum MatchMode {
+  EXACT
+  TRIM_CASE_INSENSITIVE
+  IGNORE_WHITESPACE
+  REGEX
+}
+
+enum ExamStatus {
+  IN_PROGRESS
+  SUSPENDED
+  SUBMITTED
+  EXPIRED
+  FLAGGED_DISQUALIFIED
+}
+
+enum SubmitReason {
+  MANUAL
+  TIMEOUT
+  VIOLATION_LIMIT
+  ADMIN
+}
+
+enum ProctorEventType {
+  SCREEN_SHARE_STOPPED
+  TAB_HIDDEN
+  WINDOW_BLUR
+  FULLSCREEN_EXIT
+  COPY
+  PASTE
+  CUT
+  CONTEXT_MENU
+  DEVTOOLS_SHORTCUT
+  WRONG_DISPLAY_SURFACE
+  SESSION_STARTED
+  SCREEN_SHARE_RESUMED
+  FULLSCREEN_ENTER
+  HEARTBEAT_LOST
+  FORCE_SUBMIT
+  ADMIN_RESET
+}
+
+// ───────────────────────── Pengguna & Auth ─────────────────────────
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  nim          String?  @unique @db.VarChar(20)
+  /// Selalu disimpan lowercase (dinormalisasi di aplikasi).
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         Role
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions          AuthSession[]
+  shiftEnrollments  ShiftEnrollment[]
+  shiftAssignments  ShiftAssistant[]
+  announcements     Announcement[]
+  uploadedFiles     File[]
+  submissions       TaSubmission[]
+  gradesGiven       TaGrade[]
+  examSessions      ExamSession[]
+  auditLogs         AdminAuditLog[]
+
+  @@map("users")
+}
+
+model AuthSession {
+  /// SHA-256 hex dari token sesi (token mentah tidak pernah disimpan).
+  id        String   @id @db.Char(64)
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  ip        String?  @db.VarChar(64)
+  userAgent String?  @map("user_agent") @db.VarChar(512)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model LoginAttempt {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String   @db.VarChar(255)
+  ip         String?  @db.VarChar(64)
+  success    Boolean
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([identifier, createdAt])
+  @@map("login_attempts")
+}
+
+// ───────────────────────── Shift & Pengumuman ─────────────────────────
+
+model Shift {
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String   @unique @db.VarChar(32)
+  name           String
+  /// 1 = Senin … 7 = Minggu (ISO-8601)
+  dayOfWeek      Int      @map("day_of_week") @db.SmallInt
+  startTime      DateTime @map("start_time") @db.Time(0)
+  endTime        DateTime @map("end_time") @db.Time(0)
+  room           String
+  academicPeriod String   @map("academic_period") @db.VarChar(16)
+
+  enrollments   ShiftEnrollment[]
+  assistants    ShiftAssistant[]
+  announcements Announcement[]
+  testWindows   TestWindow[]
+
+  @@map("shifts")
+}
+
+model ShiftEnrollment {
+  userId         String @map("user_id") @db.Uuid
+  academicPeriod String @map("academic_period") @db.VarChar(16)
+  shiftId        String @map("shift_id") @db.Uuid
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@id([userId, academicPeriod])
+  @@index([shiftId])
+  @@map("shift_enrollments")
+}
+
+model ShiftAssistant {
+  shiftId String @map("shift_id") @db.Uuid
+  userId  String @map("user_id") @db.Uuid
+
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([shiftId, userId])
+  @@index([userId])
+  @@map("shift_assistants")
+}
+
+model Announcement {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String
+  /// Markdown
+  body        String
+  /// null = untuk semua shift
+  shiftId     String?   @map("shift_id") @db.Uuid
+  pinned      Boolean   @default(false)
+  /// null = draft
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  authorId    String    @map("author_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  shift  Shift? @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([publishedAt(sort: Desc)])
+  @@index([shiftId])
+  @@index([authorId])
+  @@map("announcements")
+}
+
+// ───────────────────────── File ─────────────────────────
+
+model File {
+  id           String   @id @default(uuid()) @db.Uuid
+  storageKey   String   @unique @map("storage_key") @db.VarChar(128)
+  originalName String   @map("original_name") @db.VarChar(255)
+  mime         String   @db.VarChar(127)
+  sizeBytes    Int      @map("size_bytes")
+  /// SHA-256 hex isi file
+  sha256       String   @db.Char(64)
+  uploadedBy   String   @map("uploaded_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  uploader          User           @relation(fields: [uploadedBy], references: [id], onDelete: Restrict)
+  modulesAsMaterial Module[]
+  submissions       TaSubmission[]
+
+  @@index([uploadedBy])
+  @@map("files")
+}
+
+// ───────────────────────── Modul & Tugas Akhir ─────────────────────────
+
+model Module {
+  id             String     @id @default(uuid()) @db.Uuid
+  orderNo        Int        @map("order_no") @db.SmallInt
+  slug           String     @unique @db.VarChar(80)
+  title          String
+  description    String
+  materialFileId String?    @map("material_file_id") @db.Uuid
+  openAt         DateTime   @map("open_at") @db.Timestamptz(6)
+  deadlineAt     DateTime   @map("deadline_at") @db.Timestamptz(6)
+  latePolicy     LatePolicy @default(LOCK) @map("late_policy")
+  lateUntil      DateTime?  @map("late_until") @db.Timestamptz(6)
+  taAllowFile    Boolean    @default(true) @map("ta_allow_file")
+  taAllowGithub  Boolean    @default(true) @map("ta_allow_github")
+  taMaxSizeMb    Int        @default(20) @map("ta_max_size_mb") @db.SmallInt
+  isPublished    Boolean    @default(false) @map("is_published")
+  academicPeriod String     @map("academic_period") @db.VarChar(16)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  materialFile File?          @relation(fields: [materialFileId], references: [id], onDelete: SetNull)
+  submissions  TaSubmission[]
+  test         Test?
+
+  @@unique([academicPeriod, orderNo])
+  @@index([materialFileId])
+  @@map("modules")
+}
+
+model TaSubmission {
+  id          String         @id @default(uuid()) @db.Uuid
+  moduleId    String         @map("module_id") @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  kind        SubmissionKind
+  fileId      String?        @map("file_id") @db.Uuid
+  githubUrl   String?        @map("github_url") @db.VarChar(512)
+  submittedAt DateTime       @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  isLate      Boolean        @default(false) @map("is_late")
+  revision    Int            @default(1)
+
+  module Module   @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  file   File?    @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  grade  TaGrade?
+
+  @@unique([moduleId, userId])
+  @@index([moduleId, submittedAt])
+  @@index([userId])
+  @@index([fileId])
+  @@map("ta_submissions")
+}
+
+model TaGrade {
+  submissionId String   @id @map("submission_id") @db.Uuid
+  score        Int      @db.SmallInt
+  feedback     String   @default("")
+  gradedBy     String   @map("graded_by") @db.Uuid
+  gradedAt     DateTime @default(now()) @map("graded_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  submission TaSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  grader     User         @relation(fields: [gradedBy], references: [id], onDelete: Restrict)
+
+  @@index([gradedBy])
+  @@map("ta_grades")
+}
+
+// ───────────────────────── Ujian (Tahap 4) ─────────────────────────
+
+model Test {
+  id               String     @id @default(uuid()) @db.Uuid
+  moduleId         String     @unique @map("module_id") @db.Uuid
+  title            String
+  durationMinutes  Int        @map("duration_minutes") @db.SmallInt
+  maxViolations    Int        @default(3) @map("max_violations") @db.SmallInt
+  shuffleQuestions Boolean    @default(true) @map("shuffle_questions")
+  shuffleOptions   Boolean    @default(true) @map("shuffle_options")
+  /// null = semua soal aktif
+  questionCount    Int?       @map("question_count") @db.SmallInt
+  showResult       ShowResult @default(AFTER_CLOSE) @map("show_result")
+  isPublished      Boolean    @default(false) @map("is_published")
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  module    Module        @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  windows   TestWindow[]
+  questions Question[]
+  sessions  ExamSession[]
+
+  @@map("tests")
+}
+
+model TestWindow {
+  id      String   @id @default(uuid()) @db.Uuid
+  testId  String   @map("test_id") @db.Uuid
+  shiftId String   @map("shift_id") @db.Uuid
+  openAt  DateTime @map("open_at") @db.Timestamptz(6)
+  closeAt DateTime @map("close_at") @db.Timestamptz(6)
+
+  test  Test  @relation(fields: [testId], references: [id], onDelete: Cascade)
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@unique([testId, shiftId])
+  @@index([shiftId])
+  @@map("test_windows")
+}
+
+model Question {
+  id           String       @id @default(uuid()) @db.Uuid
+  testId       String       @map("test_id") @db.Uuid
+  type         QuestionType
+  /// Markdown
+  prompt       String
+  codeSnippet  String?      @map("code_snippet")
+  codeLanguage String?      @map("code_language") @db.VarChar(32)
+  points       Int          @default(1) @db.SmallInt
+  orderNo      Int          @map("order_no")
+  isActive     Boolean      @default(true) @map("is_active")
+
+  test    Test             @relation(fields: [testId], references: [id], onDelete: Cascade)
+  options QuestionOption[]
+  key     QuestionKey?
+  answers ExamAnswer[]
+
+  @@index([testId, isActive])
+  @@map("questions")
+}
+
+model QuestionOption {
+  id         String  @id @default(uuid()) @db.Uuid
+  questionId String  @map("question_id") @db.Uuid
+  text       String
+  isCorrect  Boolean @default(false) @map("is_correct")
+  orderNo    Int     @map("order_no")
+
+  question Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers  ExamAnswer[]
+
+  @@index([questionId])
+  @@map("question_options")
+}
+
+model QuestionKey {
+  questionId      String    @id @map("question_id") @db.Uuid
+  /// Array string jawaban yang diterima
+  acceptedAnswers Json      @map("accepted_answers") @db.JsonB
+  matchMode       MatchMode @default(TRIM_CASE_INSENSITIVE) @map("match_mode")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("question_keys")
+}
+
+model ExamSession {
+  id              String        @id @default(uuid()) @db.Uuid
+  testId          String        @map("test_id") @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  status          ExamStatus    @default(IN_PROGRESS)
+  questionOrder   Json          @map("question_order") @db.JsonB
+  optionOrder     Json          @map("option_order") @db.JsonB
+  startedAt       DateTime      @default(now()) @map("started_at") @db.Timestamptz(6)
+  expiresAt       DateTime      @map("expires_at") @db.Timestamptz(6)
+  submittedAt     DateTime?     @map("submitted_at") @db.Timestamptz(6)
+  submitReason    SubmitReason? @map("submit_reason")
+  violationCount  Int           @default(0) @map("violation_count") @db.SmallInt
+  score           Decimal?      @db.Decimal(8, 2)
+  maxScore        Decimal?      @map("max_score") @db.Decimal(8, 2)
+  lastHeartbeatAt DateTime      @default(now()) @map("last_heartbeat_at") @db.Timestamptz(6)
+  clientInfo      Json?         @map("client_info") @db.JsonB
+
+  test    Test           @relation(fields: [testId], references: [id], onDelete: Restrict)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers ExamAnswer[]
+  events  ProctorEvent[]
+
+  @@unique([testId, userId])
+  @@index([testId, status])
+  @@index([userId])
+  // Partial index (expires_at) WHERE status IN ('IN_PROGRESS','SUSPENDED') ada di migrasi SQL.
+  @@map("exam_sessions")
+}
+
+model ExamAnswer {
+  sessionId        String   @map("session_id") @db.Uuid
+  questionId       String   @map("question_id") @db.Uuid
+  selectedOptionId String?  @map("selected_option_id") @db.Uuid
+  textAnswer       String?  @map("text_answer")
+  /// Nomor urut monotonic dari klien untuk menolak penyimpanan basi
+  clientSeq        Int      @default(0) @map("client_seq")
+  savedAt          DateTime @default(now()) @map("saved_at") @db.Timestamptz(6)
+  isCorrect        Boolean? @map("is_correct")
+  pointsAwarded    Decimal? @map("points_awarded") @db.Decimal(8, 2)
+
+  session        ExamSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question       Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  selectedOption QuestionOption? @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
+
+  @@id([sessionId, questionId])
+  @@index([questionId])
+  @@index([selectedOptionId])
+  @@map("exam_answers")
+}
+
+model ProctorEvent {
+  id          BigInt           @id @default(autoincrement())
+  sessionId   String           @map("session_id") @db.Uuid
+  type        ProctorEventType
+  isViolation Boolean          @default(false) @map("is_violation")
+  /// false bila duplikat (≤2 dtk) atau bukan pelanggaran
+  counted     Boolean          @default(false)
+  description String           @default("")
+  clientTs    DateTime?        @map("client_ts") @db.Timestamptz(6)
+  serverTs    DateTime         @default(now()) @map("server_ts") @db.Timestamptz(6)
+  metadata    Json?            @db.JsonB
+
+  session ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, serverTs])
+  @@map("proctor_events")
+}
+
+// ───────────────────────── Audit ─────────────────────────
+
+model AdminAuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String   @map("actor_id") @db.Uuid
+  action    String   @db.VarChar(64)
+  entity    String   @db.VarChar(64)
+  entityId  String   @map("entity_id") @db.VarChar(64)
+  before    Json?    @db.JsonB
+  after     Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+  @@map("admin_audit_logs")
 }

@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: rnest-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rnest
+      POSTGRES_USER: rnest
+      POSTGRES_PASSWORD: rnest_dev_password
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - rnest_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rnest -d rnest"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  rnest_pgdata:
