@@ -160,7 +160,7 @@ export async function setPublishedAction(
     return { error: "Terjadi kesalahan server. Coba lagi." };
   }
   revalidatePath("/admin/modul");
-  revalidatePath(`/admin/modul/${id.data}`);
   revalidatePath("/dashboard");
-  return { error: null };
+  // Pola Post/Redirect/Get: halaman edit dirender ulang dengan status terbaru.
+  redirect(`/admin/modul/${id.data}?${publish ? "published" : "unpublished"}=1`);
 }

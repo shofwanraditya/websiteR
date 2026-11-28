@@ -68,7 +68,7 @@ export function ModuleDangerZone({
               type="button"
               variant="destructive"
               disabled={blocked}
-              title={blocked ? `${submissionCount} pengumpulan TA tercatat` : undefined}
+              aria-describedby={blocked ? "delete-blocked-note" : undefined}
             >
               <Trash2Icon /> Hapus modul
             </Button>
@@ -96,6 +96,11 @@ export function ModuleDangerZone({
           </DialogContent>
         </Dialog>
       </div>
+      {blocked ? (
+        <p id="delete-blocked-note" className="text-muted-foreground font-mono text-xs">
+          Tidak dapat dihapus: {submissionCount} pengumpulan TA tercatat.
+        </p>
+      ) : null}
     </section>
   );
 }

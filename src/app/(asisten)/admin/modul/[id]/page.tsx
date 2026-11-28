@@ -59,9 +59,13 @@ export default async function EditModulePage({ params, searchParams }: PageProps
           </span>
         }
       />
-      {sp.saved ? (
+      {sp.saved || sp.published || sp.unpublished ? (
         <p role="status" className="bg-signal-soft text-signal mb-6 rounded-md px-3 py-2 text-sm">
-          Perubahan tersimpan.
+          {sp.published
+            ? "Modul diterbitkan."
+            : sp.unpublished
+              ? "Publikasi modul dibatalkan."
+              : "Perubahan tersimpan."}
         </p>
       ) : null}
       <div className="space-y-10">

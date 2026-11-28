@@ -47,6 +47,14 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2"],
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
   experimental: {
     authInterrupts: true,
     serverActions: {
