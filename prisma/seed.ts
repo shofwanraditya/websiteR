@@ -3,8 +3,7 @@
 
 import "dotenv/config";
 
-import { createHash, randomBytes } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 
 import { hash } from "@node-rs/argon2";
@@ -28,39 +27,6 @@ const DAY = 24 * 60 * 60 * 1000;
 const ARGON2 = { algorithm: 2, memoryCost: 19456, timeCost: 2, outputLen: 32, parallelism: 1 } as const;
 
 const time = (hhmm: string) => new Date(`1970-01-01T${hhmm}:00Z`);
-
-/** PDF 1 halaman minimal yang valid. */
-function samplePdf(title: string): Uint8Array {
-  const text = title.replace(/[()\\]/g, "");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    "",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  ];
-  const stream = `BT /F1 20 Tf 72 760 Td (${text}) Tj ET`;
-  objects[3] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
-  let out = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((body, i) => {
-    offsets.push(out.length);
-    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
-  });
-  const xref = out.length;
-  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  out += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
-  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return new TextEncoder().encode(out);
-}
-
-async function storeBlob(bytes: Uint8Array) {
-  const key = randomBytes(24).toString("hex");
-  const dir = path.join(UPLOAD_DIR, key.slice(0, 2));
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, key), bytes, { flag: "wx" });
-  return { key, sha256: createHash("sha256").update(bytes).digest("hex"), size: bytes.byteLength };
-}
 
 async function wipe() {
   const files = await db.file.findMany({ select: { storageKey: true } });
@@ -207,64 +173,65 @@ async function main() {
     ],
   });
 
-  const pdf = samplePdf("Modul 2 - Interrupt dan Timer pada Mikrokontroler");
-  const blob = await storeBlob(pdf);
-  const material = await db.file.create({
-    data: {
-      storageKey: blob.key,
-      originalName: "Modul-02-Interrupt-Timer.pdf",
-      mime: "application/pdf",
-      sizeBytes: blob.size,
-      sha256: blob.sha256,
-      uploadedBy: asisten1.id,
-    },
-  });
-
-  await db.module.create({
-    data: {
-      orderNo: 1,
-      slug: "modul-1-gpio",
-      title: "GPIO & Digital I/O",
-      description: "Pengenalan GPIO, pull-up/pull-down, dan debouncing tombol.",
-      openAt: new Date(now - 14 * DAY),
-      deadlineAt: new Date(now - 7 * DAY),
-      latePolicy: "LOCK",
-      isPublished: true,
-      academicPeriod: PERIOD,
-    },
-  });
-  await db.module.create({
-    data: {
-      orderNo: 2,
-      slug: "modul-2-interrupt-timer",
-      title: "Interrupt & Timer",
-      description:
-        "External interrupt, timer overflow, dan PWM sederhana.\nTA: buat pengendali LED berbasis timer.",
-      materialFileId: material.id,
-      openAt: new Date(now - 2 * DAY),
-      deadlineAt: new Date(now + 5 * DAY),
-      latePolicy: "ALLOW_LATE",
-      lateUntil: new Date(now + 7 * DAY),
-      isPublished: true,
-      academicPeriod: PERIOD,
-    },
-  });
-  await db.module.create({
-    data: {
-      orderNo: 3,
-      slug: "modul-3-uart-i2c",
-      title: "Komunikasi Serial: UART & I²C",
-      description: "Protokol UART, I²C, dan pembacaan sensor IMU.",
-      openAt: new Date(now + 7 * DAY),
-      deadlineAt: new Date(now + 14 * DAY),
-      latePolicy: "LOCK",
-      isPublished: true,
-      academicPeriod: PERIOD,
-    },
+  // Modul Praktikum Teknik Digital 2026 — Lab RnEST.
+  // Materi PDF belum dilampirkan; diunggah asisten lewat UI.
+  await db.module.createMany({
+    data: [
+      {
+        orderNo: 1,
+        slug: "modul-1-pengenalan-ic-74xx-fpga-verilog",
+        title: "Modul 1 — Pengenalan IC Rangkaian Logika 74XX, FPGA, dan Verilog HDL",
+        description:
+          "Pengenalan gerbang logika seri IC 74XX, dasar aljabar Boolean, Sum of Product/Minterm, dan metode K-Map. Pengenalan FPGA (kelebihan, sifat, aplikasi) dan board DE1-SoC. Dasar Verilog HDL pada tingkat gate, dataflow, dan behavioral.",
+        openAt: new Date(now - 7 * DAY),
+        deadlineAt: new Date(now + 5 * DAY),
+        latePolicy: "ALLOW_LATE",
+        lateUntil: new Date(now + 7 * DAY),
+        isPublished: true,
+        academicPeriod: PERIOD,
+      },
+      {
+        orderNo: 2,
+        slug: "modul-2-rangkaian-kombinasional-aplikatif",
+        title: "Modul 2 — Rangkaian Kombinasional Aplikatif",
+        description:
+          "Rangkaian kombinasional aplikatif: Multiplexer (termasuk MUX 4x1 dan tabel kebenaran) dan Shannon Expansion, beserta implementasinya di Verilog.",
+        openAt: new Date(now - 2 * DAY),
+        deadlineAt: new Date(now + 9 * DAY),
+        latePolicy: "LOCK",
+        isPublished: true,
+        academicPeriod: PERIOD,
+      },
+      {
+        orderNo: 3,
+        slug: "modul-3-rangkaian-sekuensial-sinkron",
+        title: "Modul 3 — Rangkaian Sekuensial Sinkron",
+        description:
+          "Rangkaian sekuensial sinkron: Flip-Flop (RS, D, JK, T) dan tabel kebenarannya, Register (shift register serial-to-parallel), dan Counter (sinkron & asinkron) dengan JK Flip-Flop.",
+        openAt: new Date(now + 7 * DAY),
+        deadlineAt: new Date(now + 14 * DAY),
+        latePolicy: "ALLOW_LATE",
+        lateUntil: new Date(now + 16 * DAY),
+        isPublished: true,
+        academicPeriod: PERIOD,
+      },
+      {
+        orderNo: 4,
+        slug: "modul-4-state-diagram-traffic-light",
+        title: "Modul 4 — State Diagram dan Traffic Light Simulation",
+        description:
+          "State Diagram dan Finite State Machine: model Mealy (detektor sekuensial) dan model Moore (simulasi traffic light), dari diagram state sampai implementasi.",
+        openAt: new Date(now + 14 * DAY),
+        deadlineAt: new Date(now + 21 * DAY),
+        latePolicy: "LOCK",
+        isPublished: true,
+        academicPeriod: PERIOD,
+      },
+    ],
   });
 
   console.log(
-    `Seed selesai: 1 admin, 2 asisten, ${praktikan.length} praktikan, 2 shift, 3 pengumuman (1 draf), 3 modul.`,
+    `Seed selesai: 1 admin, 2 asisten, ${praktikan.length} praktikan, 2 shift, 3 pengumuman (1 draf), 4 modul.`,
   );
 }
 
