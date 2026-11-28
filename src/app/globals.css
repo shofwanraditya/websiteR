@@ -2,14 +2,18 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-heading: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-signal-soft: var(--signal-soft);
+  --color-danger-soft: var(--danger-soft);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,73 +52,84 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ─────────── Tema RnEST: deep slate + satu aksen sinyal (teal) ─────────── */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.22 0.03 262);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.22 0.03 262);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.22 0.03 262);
+  --primary: oklch(0.27 0.035 262);
+  --primary-foreground: oklch(0.985 0.003 250);
+  --secondary: oklch(0.955 0.006 255);
+  --secondary-foreground: oklch(0.27 0.035 262);
+  --muted: oklch(0.955 0.006 255);
+  --muted-foreground: oklch(0.5 0.022 260);
+  --accent: oklch(0.95 0.008 255);
+  --accent-foreground: oklch(0.22 0.03 262);
+  --destructive: oklch(0.56 0.2 27);
+  --border: oklch(0.905 0.01 258);
+  --input: oklch(0.89 0.01 258);
+  --ring: oklch(0.6 0.11 188);
+  --signal: oklch(0.6 0.11 188);
+  --signal-foreground: oklch(0.99 0.01 190);
+  --signal-soft: oklch(0.6 0.11 188 / 12%);
+  --danger-soft: oklch(0.56 0.2 27 / 10%);
+  --grid-line: oklch(0.27 0.035 262 / 6%);
+  --chart-1: oklch(0.6 0.11 188);
+  --chart-2: oklch(0.5 0.022 260);
+  --chart-3: oklch(0.4 0.03 262);
+  --chart-4: oklch(0.32 0.035 262);
+  --chart-5: oklch(0.27 0.035 262);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.975 0.004 255);
+  --sidebar-foreground: oklch(0.22 0.03 262);
+  --sidebar-primary: oklch(0.27 0.035 262);
+  --sidebar-primary-foreground: oklch(0.985 0.003 250);
+  --sidebar-accent: oklch(0.95 0.008 255);
+  --sidebar-accent-foreground: oklch(0.22 0.03 262);
+  --sidebar-border: oklch(0.905 0.01 258);
+  --sidebar-ring: oklch(0.6 0.11 188);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.165 0.022 262);
+  --foreground: oklch(0.94 0.008 250);
+  --card: oklch(0.2 0.025 262);
+  --card-foreground: oklch(0.94 0.008 250);
+  --popover: oklch(0.2 0.025 262);
+  --popover-foreground: oklch(0.94 0.008 250);
+  --primary: oklch(0.93 0.01 250);
+  --primary-foreground: oklch(0.2 0.025 262);
+  --secondary: oklch(0.25 0.026 262);
+  --secondary-foreground: oklch(0.94 0.008 250);
+  --muted: oklch(0.25 0.026 262);
+  --muted-foreground: oklch(0.7 0.02 255);
+  --accent: oklch(0.26 0.028 262);
+  --accent-foreground: oklch(0.94 0.008 250);
+  --destructive: oklch(0.7 0.17 25);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.78 0.12 185);
+  --signal: oklch(0.78 0.12 185);
+  --signal-foreground: oklch(0.2 0.04 200);
+  --signal-soft: oklch(0.78 0.12 185 / 14%);
+  --danger-soft: oklch(0.7 0.17 25 / 14%);
+  --grid-line: oklch(1 0 0 / 4.5%);
+  --chart-1: oklch(0.78 0.12 185);
+  --chart-2: oklch(0.7 0.02 255);
+  --chart-3: oklch(0.55 0.03 260);
+  --chart-4: oklch(0.42 0.03 262);
+  --chart-5: oklch(0.32 0.03 262);
+  --sidebar: oklch(0.19 0.024 262);
+  --sidebar-foreground: oklch(0.94 0.008 250);
+  --sidebar-primary: oklch(0.78 0.12 185);
+  --sidebar-primary-foreground: oklch(0.2 0.04 200);
+  --sidebar-accent: oklch(0.26 0.028 262);
+  --sidebar-accent-foreground: oklch(0.94 0.008 250);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.78 0.12 185);
 }
 
 @layer base {
@@ -129,5 +144,25 @@
   }
   html {
     @apply font-sans;
+  }
+}
+/* Motif grid halus (papan PCB / kertas milimeter) */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@utility grid-fade {
+  mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
+}
+
+@layer base {
+  ::selection {
+    background: var(--signal-soft);
+  }
+  code, kbd, samp, pre {
+    @apply font-mono;
   }
 }
