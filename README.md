@@ -1,4 +1,4 @@
-# Portal Praktikum RnEST
+<!-- # Portal Praktikum RnEST
 
 Portal praktikum Laboratorium **Robotics & Embedded Systems (RnEST)**: login praktikan/asisten,
 dashboard praktikan (pengumuman, jadwal shift, modul), dan pengelolaan modul oleh asisten.
@@ -98,4 +98,4 @@ src/lib/           validasi Zod, utilitas waktu WIB, status modul (bisa diuji ta
 src/components/    UI (shadcn/ui di components/ui)
 tests/unit/        Vitest
 docs/              dokumentasi arsitektur
-```
+``` -->
