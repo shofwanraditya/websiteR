@@ -1,6 +1,6 @@
 import "server-only";
 
-export type ServiceErrorCode = "VALIDATION" | "CONFLICT" | "NOT_FOUND" | "FORBIDDEN";
+export type ServiceErrorCode = "VALIDATION" | "CONFLICT" | "NOT_FOUND" | "FORBIDDEN" | "RATE_LIMITED";
 
 export type FieldErrors = Partial<Record<string, string[]>>;
 

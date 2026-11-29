@@ -48,6 +48,24 @@ export async function storeMaterialPdf(file: File): Promise<StoredBlob> {
   };
 }
 
+/**
+ * Validasi & simpan PDF Tugas Awal. Magic bytes `%PDF-` diperiksa (ekstensi /
+ * MIME dari klien tidak dipercaya).
+ */
+export async function storeTaPdf(file: File, maxMb: number): Promise<StoredBlob> {
+  const field = (msg: string) => new ServiceError("VALIDATION", msg, { file: [msg] });
+  if (file.size === 0) throw field("File kosong.");
+  if (file.size > maxMb * 1024 * 1024) throw field(`Ukuran file melebihi batas ${maxMb} MB.`);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.byteLength > maxMb * 1024 * 1024) throw field(`Ukuran file melebihi batas ${maxMb} MB.`);
+  if (!isPdfMagic(bytes)) throw field("File harus berupa PDF yang valid.");
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const { key } = await getStorage().put(bytes);
+  let originalName = sanitizeFileName(file.name, "tugas-awal.pdf");
+  if (!originalName.toLowerCase().endsWith(".pdf")) originalName = `${originalName}.pdf`.slice(-255);
+  return { storageKey: key, originalName, mime: "application/pdf", sizeBytes: bytes.byteLength, sha256 };
+}
+
 export async function discardBlob(storageKey: string): Promise<void> {
   try {
     await getStorage().delete(storageKey);
