@@ -121,8 +121,10 @@ export function moduleFormDataToRaw(fd: FormData) {
     deadlineAt: str("deadlineAt"),
     latePolicy: str("latePolicy"),
     lateUntil: str("lateUntil"),
-    taAllowFile: fd.get("taAllowFile") === "on",
-    taAllowGithub: fd.get("taAllowGithub") === "on",
+    // Kebijakan lab: Tugas Awal hanya berupa PDF. Kolom DB dipertahankan,
+    // tetapi selalu diisi "file saja" dan tidak ditampilkan di UI.
+    taAllowFile: true,
+    taAllowGithub: false,
     taMaxSizeMb: str("taMaxSizeMb"),
     isPublished: fd.get("isPublished") === "on",
     academicPeriod: str("academicPeriod"),

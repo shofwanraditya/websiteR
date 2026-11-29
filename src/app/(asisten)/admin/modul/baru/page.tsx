@@ -21,14 +21,17 @@ export default async function NewModulePage() {
     latePolicy: "LOCK",
     lateUntil: "",
     taAllowFile: true,
-    taAllowGithub: true,
+    taAllowGithub: false,
     taMaxSizeMb: "20",
     isPublished: false,
     academicPeriod: activeAcademicPeriod(),
   };
   return (
     <>
-      <PageHeader eyebrow="Asisten · Modul" title="Modul baru" />
+      <PageHeader
+        breadcrumb={[{ label: "Kelola Modul", href: "/admin/modul" }, { label: "Modul baru" }]}
+        title="Modul baru"
+      />
       <ModuleForm action={createModuleAction} defaults={defaults} submitLabel="Simpan modul" />
     </>
   );

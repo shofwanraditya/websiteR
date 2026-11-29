@@ -36,7 +36,7 @@ export function ModuleForm({
       {state.message ? (
         <div
           role="alert"
-          className="bg-danger-soft text-destructive flex items-start gap-2 rounded-md px-3 py-2.5 text-sm"
+          className="bg-danger-soft text-destructive border-destructive/25 flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm"
         >
           <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
           <span>{state.message}</span>
@@ -102,18 +102,9 @@ export function ModuleForm({
         <LateFields values={values} errors={errors} />
       </Fieldset>
 
-      <Fieldset legend="Pengumpulan TA">
-        <div className="flex flex-wrap gap-6">
-          <CheckboxField name="taAllowFile" label="Izinkan unggah file" defaultChecked={values.taAllowFile} />
-          <CheckboxField
-            name="taAllowGithub"
-            label="Izinkan tautan GitHub"
-            defaultChecked={values.taAllowGithub}
-          />
-        </div>
-        {errors.taAllowFile ? <ErrorText messages={errors.taAllowFile} /> : null}
+      <Fieldset legend="Pengumpulan Tugas Awal" description="Praktikan mengunggah satu file PDF.">
         <div className="max-w-[200px]">
-          <Field name="taMaxSizeMb" label="Ukuran file maks. (MB)" error={errors.taMaxSizeMb}>
+          <Field name="taMaxSizeMb" label="Ukuran PDF maks. (MB)" error={errors.taMaxSizeMb}>
             <Input
               id="taMaxSizeMb"
               name="taMaxSizeMb"
@@ -131,7 +122,7 @@ export function ModuleForm({
       <Fieldset legend="Materi (PDF)" description="Maksimal 20 MB. File diverifikasi sebagai PDF.">
         {currentMaterial ? (
           <div className="bg-muted/50 flex flex-wrap items-center gap-3 rounded-md border px-3 py-2 text-sm">
-            <FileTextIcon className="text-signal size-4" />
+            <FileTextIcon className="text-muted-foreground size-4" />
             <a className="underline-offset-4 hover:underline" href={`/api/files/${currentMaterial.id}`}>
               {currentMaterial.originalName}
             </a>
@@ -297,7 +288,7 @@ function CheckboxField({
         type="checkbox"
         name={name}
         defaultChecked={defaultChecked}
-        className="accent-signal size-4 rounded border"
+        className="accent-primary size-4 rounded border"
       />
       {label}
     </label>

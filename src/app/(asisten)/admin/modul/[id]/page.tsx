@@ -1,6 +1,4 @@
-import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { updateModuleAction } from "@/actions/module";
@@ -43,14 +41,11 @@ export default async function EditModulePage({ params, searchParams }: PageProps
 
   return (
     <>
-      <Link
-        href="/admin/modul"
-        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1.5 text-sm"
-      >
-        <ArrowLeftIcon className="size-4" /> Semua modul
-      </Link>
       <PageHeader
-        eyebrow={`Asisten · Modul ${String(m.orderNo).padStart(2, "0")}`}
+        breadcrumb={[
+          { label: "Kelola Modul", href: "/admin/modul" },
+          { label: `M${String(m.orderNo).padStart(2, "0")}` },
+        ]}
         title={m.title}
         description={
           <span className="inline-flex flex-wrap gap-1.5">
@@ -60,7 +55,7 @@ export default async function EditModulePage({ params, searchParams }: PageProps
         }
       />
       {sp.saved || sp.published || sp.unpublished ? (
-        <p role="status" className="bg-signal-soft text-signal mb-6 rounded-md px-3 py-2 text-sm">
+        <p role="status" className="bg-success-soft text-success border-success/25 mb-6 rounded-md border px-3 py-2 text-sm">
           {sp.published
             ? "Modul diterbitkan."
             : sp.unpublished

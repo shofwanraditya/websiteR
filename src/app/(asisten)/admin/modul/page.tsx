@@ -1,11 +1,11 @@
-import { FileTextIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ModuleStatusBadge, PublishBadge } from "@/components/modul/status-badge";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { formatJakarta } from "@/lib/datetime";
+import { formatJakartaCompact } from "@/lib/datetime";
 import { STAFF_ROLES, requireRole } from "@/server/auth/guards";
 import { listModulesForStaff } from "@/server/services/module.service";
 
@@ -19,8 +19,8 @@ export default async function AdminModuleListPage({ searchParams }: PageProps<"/
   return (
     <>
       <PageHeader
-        eyebrow="Asisten"
-        title="Kelola modul"
+        breadcrumb={[{ label: "Asisten" }, { label: "Kelola Modul" }]}
+        title="Kelola Modul"
         description="Atur jadwal, materi, dan publikasi modul praktikum."
         actions={
           <Button asChild>
@@ -32,56 +32,50 @@ export default async function AdminModuleListPage({ searchParams }: PageProps<"/
       />
 
       {sp.deleted ? (
-        <p role="status" className="bg-signal-soft text-signal mb-4 rounded-md px-3 py-2 text-sm">
+        <p role="status" className="bg-success-soft text-success border-success/25 mb-4 rounded-md border px-3 py-2 text-sm">
           Modul berhasil dihapus.
         </p>
       ) : null}
 
       {modules.length === 0 ? (
-        <div className="text-muted-foreground rounded-xl border border-dashed px-4 py-12 text-center text-sm">
+        <div className="bg-card text-muted-foreground rounded-md border px-4 py-10 text-center text-sm">
           Belum ada modul. Buat modul pertama.
         </div>
       ) : (
-        <div className="bg-card overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="text-muted-foreground border-b text-left font-mono text-[11px] tracking-wide uppercase">
+        <div className="bg-card overflow-x-auto rounded-md border">
+          <table className="table-flat min-w-[860px]">
+            <thead>
               <tr>
-                <th className="px-4 py-2.5 font-medium">No</th>
-                <th className="px-4 py-2.5 font-medium">Modul</th>
-                <th className="px-4 py-2.5 font-medium">Buka → Deadline (WIB)</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="px-4 py-2.5 text-right font-medium">TA</th>
+                <th>Kode</th>
+                <th>Judul</th>
+                <th>Dibuka (WIB)</th>
+                <th>Deadline (WIB)</th>
+                <th>Status</th>
+                <th className="num">Pengumpulan TA</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody>
               {modules.map((m) => (
-                <tr key={m.id} className="hover:bg-accent/50">
-                  <td className="text-muted-foreground px-4 py-3 font-mono text-xs">
-                    {String(m.orderNo).padStart(2, "0")}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/modul/${m.id}`} className="font-medium underline-offset-4 hover:underline">
+                <tr key={m.id}>
+                  <td className="font-mono text-xs">M{String(m.orderNo).padStart(2, "0")}</td>
+                  <td>
+                    <Link href={`/admin/modul/${m.id}`} className="text-primary font-medium underline-offset-4 hover:underline">
                       {m.title}
                     </Link>
-                    <div className="text-muted-foreground flex items-center gap-2 font-mono text-[11px]">
-                      <span>{m.slug}</span>
-                      <span>· {m.academicPeriod}</span>
-                      {m.materialFile ? (
-                        <FileTextIcon className="text-signal size-3" aria-label="Ada materi" />
-                      ) : null}
+                    <div className="text-muted-foreground mt-0.5 text-xs">
+                      Periode {m.academicPeriod}
+                      {m.materialFile ? " · materi PDF tersedia" : " · materi belum diunggah"}
                     </div>
                   </td>
-                  <td className="text-muted-foreground px-4 py-3 font-mono text-[11px]">
-                    <div>{formatJakarta(m.openAt)}</div>
-                    <div>{formatJakarta(m.deadlineAt)}</div>
-                  </td>
-                  <td className="px-4 py-3">
+                  <td className="date">{formatJakartaCompact(m.openAt)}</td>
+                  <td className="date">{formatJakartaCompact(m.deadlineAt)}</td>
+                  <td>
                     <div className="flex flex-wrap gap-1.5">
                       <PublishBadge published={m.isPublished} />
                       <ModuleStatusBadge status={m.status} />
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs">{m._count.submissions}</td>
+                  <td className="num">{m._count.submissions}</td>
                 </tr>
               ))}
             </tbody>

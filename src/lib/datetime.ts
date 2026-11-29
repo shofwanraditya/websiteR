@@ -55,3 +55,15 @@ export function dayName(dayOfWeek: number): string {
 export function formatTimeOfDay(date: Date): string {
   return date.toISOString().slice(11, 16);
 }
+
+/** Ringkas untuk tabel: "28/11/2026 08:00" (WIB). */
+export function formatJakartaCompact(date: Date): string {
+  const d = new Date(date.getTime() + JAKARTA_OFFSET_MS);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+/** ISO 8601 dengan offset WIB, untuk ekspor: "2026-11-28T08:00:00+07:00". */
+export function formatJakartaIso(date: Date): string {
+  return `${new Date(date.getTime() + JAKARTA_OFFSET_MS).toISOString().slice(0, 19)}${JAKARTA_OFFSET}`;
+}

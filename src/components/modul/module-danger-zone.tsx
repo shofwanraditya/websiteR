@@ -42,11 +42,11 @@ export function ModuleDangerZone({
   const error = publishState.error ?? deleteState.error;
 
   return (
-    <section className="border-destructive/30 space-y-4 rounded-xl border p-5">
+    <section className="bg-card space-y-4 rounded-md border p-5">
       <div>
         <h2 className="text-sm font-semibold">Publikasi &amp; penghapusan</h2>
         <p className="text-muted-foreground mt-1 text-xs">
-          Modul yang sudah memiliki pengumpulan TA tidak dapat dihapus — batalkan publikasi saja.
+          Modul yang sudah memiliki pengumpulan Tugas Awal tidak dapat dihapus — batalkan publikasi saja.
         </p>
       </div>
       {error ? (
@@ -97,8 +97,8 @@ export function ModuleDangerZone({
         </Dialog>
       </div>
       {blocked ? (
-        <p id="delete-blocked-note" className="text-muted-foreground font-mono text-xs">
-          Tidak dapat dihapus: {submissionCount} pengumpulan TA tercatat.
+        <p id="delete-blocked-note" className="text-muted-foreground text-xs">
+          Tidak dapat dihapus: {submissionCount} pengumpulan Tugas Awal tercatat.
         </p>
       ) : null}
     </section>
