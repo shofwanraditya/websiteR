@@ -4,11 +4,13 @@ import Link from "next/link";
 import { ModuleTable, moduleCode } from "@/components/modul/module-table";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState, InfoList, Panel } from "@/components/panel";
+import { TaSummaryTable } from "@/components/ta/ta-summary-table";
 import { dayName, formatJakartaCompact, formatTimeOfDay } from "@/lib/datetime";
 import { isLateWindowOpen } from "@/lib/module-status";
 import { PRAKTIKAN_ROLES, requireRole } from "@/server/auth/guards";
 import { getEnrollment, listAnnouncementsForShift } from "@/server/services/dashboard.service";
 import { activeAcademicPeriod, listPublishedModules } from "@/server/services/module.service";
+import { listMySubmissions } from "@/server/services/submission.service";
 
 export const metadata: Metadata = { title: "Beranda" };
 
@@ -16,10 +18,12 @@ export default async function DashboardPage() {
   const user = await requireRole(PRAKTIKAN_ROLES);
   const period = activeAcademicPeriod();
   const enrollment = await getEnrollment(user.id, period);
-  const [announcements, modules] = await Promise.all([
+  const [announcements, modules, submissions] = await Promise.all([
     listAnnouncementsForShift(enrollment?.shiftId ?? null, 3),
     listPublishedModules(period),
+    listMySubmissions(user),
   ]);
+  const byModule = new Map(submissions.map((s) => [s.moduleId, s]));
   const now = new Date();
   const shift = enrollment?.shift;
   const active = modules.filter((m) => m.status === "DIBUKA" || isLateWindowOpen(m, now));
@@ -143,6 +147,25 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <ModuleTable modules={modules} />
+        )}
+      </Panel>
+
+      <Panel
+        title="Tugas Awal"
+        className="mt-6"
+        bodyClassName="p-0"
+        actions={
+          <Link href="/tugas-awal" className="text-primary text-sm underline-offset-4 hover:underline">
+            Lihat semua
+          </Link>
+        }
+      >
+        {modules.length === 0 ? (
+          <div className="p-4">
+            <EmptyState>Belum ada modul.</EmptyState>
+          </div>
+        ) : (
+          <TaSummaryTable rows={modules.map((m) => ({ module: m, submission: byModule.get(m.id) ?? null }))} />
         )}
       </Panel>
     </>

@@ -4,6 +4,8 @@ import { PRAKTIKAN_ROLES, requireRole } from "@/server/auth/guards";
 const NAV = [
   { href: "/dashboard", label: "Beranda" },
   { href: "/modul", label: "Modul" },
+  { href: "/tugas-awal", label: "Tugas Awal" },
+  { href: "/nilai", label: "Nilai" },
 ];
 
 export default async function PraktikanLayout({ children }: { children: React.ReactNode }) {

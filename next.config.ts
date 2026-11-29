@@ -58,13 +58,25 @@ const nextConfig: NextConfig = {
   experimental: {
     authInterrupts: true,
     serverActions: {
-      // Upload materi PDF maks 20 MB (+ overhead multipart).
-      bodySizeLimit: "21mb",
+      // Upload PDF: materi maks 20 MB, Tugas Awal maks 100 MB (+ overhead multipart).
+      // Batas per modul ditegakkan di server (file.service).
+      bodySizeLimit: "101mb",
     },
-    proxyClientMaxBodySize: "21mb",
+    proxyClientMaxBodySize: "101mb",
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Pratinjau PDF hanya boleh di-embed oleh halaman portal sendiri.
+      // (Aturan terakhir menimpa header yang sama dari aturan sebelumnya.)
+      {
+        source: "/api/files/:id/view",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'self'" },
+        ],
+      },
+    ];
   },
 };
 
